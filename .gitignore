@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.env
+*.local
+.DS_Store
+
+# Generated Prisma client
+server/generated/
+
+# Project-local PostgreSQL dev cluster
+.pgdata/
+.pgdata.log

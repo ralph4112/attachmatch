@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                    Int           @id @default(autoincrement())
+  email                 String        @unique
+  passwordHash          String? // null when the account was created via Google sign-in
+  googleId              String?       @unique
+  name                  String
+  createdAt             DateTime      @default(now())
+  freeTrialUsedAt       DateTime? // null = the one free trial tailor is still available
+  subscriptionExpiresAt DateTime? // active subscription if in the future
+  profile               Profile?
+  applications          Application[]
+  payments              Payment[]
+}
+
+model Profile {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @unique
+  user           User     @relation(fields: [userId], references: [id])
+  baseResumeJson Json // { summary, education[], experience[], skills[], links: { linkedin, portfolio } }
+  updatedAt      DateTime @updatedAt
+}
+
+model Application {
+  id                 Int       @id @default(autoincrement())
+  userId             Int
+  user               User      @relation(fields: [userId], references: [id])
+  companyName        String
+  roleTitle          String
+  jobDescriptionText String
+  tailoredResumeJson Json?
+  coverLetterText    String?
+  matchScore         Float? // model's assessment of the ORIGINAL resume vs the JD
+  tailoredMatchScore Float? // measured keyword coverage of the TAILORED resume (0-100)
+  profileSuggestionsJson Json? // AI prompts for truthful profile additions for this role
+  status             String    @default("draft") // draft | submitted
+  createdAt          DateTime  @default(now())
+}
+
+model Payment {
+  id                 Int         @id @default(autoincrement())
+  userId             Int
+  user               User        @relation(fields: [userId], references: [id])
+  phoneNumber        String
+  amountKes          Float
+  mpesaReceiptNumber String?
+  status             String      @default("pending") // pending | completed | failed
+  merchantRequestId  String?
+  checkoutRequestId  String?
+  createdAt          DateTime    @default(now())
+}
