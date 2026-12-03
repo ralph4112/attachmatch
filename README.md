@@ -11,7 +11,7 @@ A student builds a base resume profile once, pastes a job description, and gets 
 | Frontend | React (Vite) + TypeScript + Tailwind CSS v4                 |
 | Backend  | Node.js + Express + TypeScript (run with `tsx`)             |
 | Database | PostgreSQL via Prisma ORM                                   |
-| AI       | Google Gemini (`gemini-3.8-flash` via `@google/genai`)      |
+| AI       | OpenAI Responses API (`gpt-6-luna`)      |
 | Auth     | JWT in an httpOnly cookie                                   |
 | Payments | Safaricom M-Pesa Daraja API (STK Push, sandbox first)       |
 | PDF      | `@react-pdf/renderer` (server-side, streams the resume PDF) |
@@ -30,7 +30,7 @@ attachmatch/
 - Node.js 24 LTS (run `nvm use` if you use nvm) and npm 11+
 - A PostgreSQL database running locally (or a hosted connection string)
 - API credentials (see `server/.env.example` for where each one comes from):
-  - Google AI Studio (Gemini) key
+  - [OpenAI API project key](https://platform.openai.com/api-keys)
   - Safaricom Daraja sandbox app (consumer key/secret, shortcode, passkey)
 
 ## Setup
@@ -41,7 +41,7 @@ npm ci
 
 # 2. Configure environment
 cp server/.env.example server/.env
-#    ...fill in JWT_SECRET, GEMINI_API_KEY, GOOGLE_CLIENT_ID and the MPESA_* values
+#    ...fill in JWT_SECRET, OPENAI_API_KEY, GOOGLE_CLIENT_ID and the MPESA_* values
 
 # 3. Start a database — pick ONE:
 #    a) Project-local PostgreSQL cluster (no sudo needed, runs on :5433):
@@ -96,9 +96,11 @@ calls the API same-origin and the JWT cookie works without CORS hassle.
    `sslmode` query parameter to `require`. Keep this connection string in
    server-side configuration.
 3. Open the [AttachMatch Render Blueprint](https://render.com/deploy?repo=https://github.com/ralph4112/attachmatch).
-   Enter the connection string as `DATABASE_URL` and your Gemini key as
-   `GEMINI_API_KEY`. For an existing Render service, update the values
-   in its **Environment** settings and redeploy.
+   Enter the connection string as `DATABASE_URL` and your OpenAI API key as
+   `OPENAI_API_KEY`. For an existing Render service, update the values
+   in its **Environment** settings and redeploy. AttachMatch defaults to
+   `gpt-6-luna`. Use `OPENAI_MODEL` to select another Responses API model
+   that supports Structured Outputs.
 
 Render generates the JWT secret and runs the existing Prisma migrations against
 Supabase before the server starts. Check `/api/health` on the deployed URL to
@@ -130,7 +132,7 @@ On Render / Railway / Fly:
 3. Start command: `npm start` (or leave default — `Procfile` is `web: npm start`)
 4. Add a PostgreSQL addon and paste its URL into `DATABASE_URL`.
 5. Copy every key from `server/.env.example` into the host's env. Use a **new**
-   `JWT_SECRET`, `PAYWALL_DISABLED=false`, and your production Gemini / Google /
+   `JWT_SECRET`, `PAYWALL_DISABLED=false`, and your production OpenAI / Google /
    M-Pesa values. `PORT` is set by the host — do not hardcode it.
 6. Point your domain at the service. After HTTPS is live, add
    `https://your-domain` to the Google OAuth client's Authorized JavaScript
@@ -145,7 +147,7 @@ NODE_ENV=production npm run build && npm start
 
 ### Frontend on Vercel (API hosted separately)
 
-The UI is a static Vite app. Vercel cannot run Express, Prisma, or Gemini — you still
+The UI is a static Vite app. Vercel cannot run the Express API or Prisma database layer — you still
 need the **server** on Render/Railway (or similar). The Vercel build talks to that
 API via `VITE_API_URL`.
 
@@ -186,7 +188,7 @@ ngrok http 4000
 
 Run `npm run check` with `DATABASE_URL` set to a migrated test PostgreSQL database.
 It builds the frontend, type-checks both workspaces, and tests the API against
-PostgreSQL. Tests simulate Gemini and M-Pesa, so they need no provider credentials.
+PostgreSQL. Tests simulate OpenAI and M-Pesa, so they need no provider credentials.
 GitHub Actions runs the checks and scans the lockfile for high or critical npm
 advisories on pull requests and pushes to `main`.
 
@@ -206,7 +208,7 @@ delivers the notification again.
 - [x] 3. Auth endpoints + JWT middleware
 - [x] 4. Profile endpoints + profile page
 - [x] 5. Application CRUD + history/new/detail pages
-- [x] 6. Gemini tailoring endpoint + Tailor UI
+- [x] 6. OpenAI tailoring endpoint + Tailor UI
 - [x] 7. M-Pesa STK Push end-to-end (callback + polling)
 - [x] 8. PDF generation + download
 - [x] 9. Error handling, loading states, validation polish

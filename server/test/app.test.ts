@@ -11,7 +11,7 @@ const email = `ci-${randomUUID()}@example.test`
 const password = 'testing-only'
 const summary = 'SQL analyst'
 const baseResume = { ...emptyBaseResume(), summary, skills: ['SQL'] }
-let modelResultAvailable = false
+let modelOutcome: 'unavailable' | 'incomplete' | 'completed' = 'unavailable'
 let paymentResultAvailable = false
 let origin: string
 let server: ReturnType<import('express').Express['listen']>
@@ -22,7 +22,8 @@ before(async () => {
   process.env.JWT_SECRET = 'integration-tests-only-secret-32-bytes'
   process.env.FRONTEND_ORIGIN = 'https://ui.example.test'
   process.env.PAYWALL_DISABLED = 'false'
-  process.env.GEMINI_API_KEY = 'integration-test-key'
+  process.env.OPENAI_API_KEY = 'integration-openai-key'
+  delete process.env.OPENAI_MODEL
   process.env.MPESA_ENV = 'sandbox'
   process.env.MPESA_CONSUMER_KEY = 'integration-test-key'
   process.env.MPESA_CONSUMER_SECRET = 'integration-test-secret'
@@ -39,17 +40,36 @@ before(async () => {
         return Response.json({ CheckoutRequestID: checkoutId, ResultCode: '0' })
       }
     }
-    if (url.hostname === 'generativelanguage.googleapis.com') {
-      if (!modelResultAvailable) return Response.json({ error: { message: 'Test unavailable' } }, { status: 400 })
-      return Response.json({ candidates: [{ content: { parts: [{
-        text: JSON.stringify({
-          tailoredResume: baseResume,
-          coverLetterText: 'I can help analyse data with SQL.',
-          matchScore: 80,
-          missingKeywords: [],
-          profileSuggestions: [],
-        }),
-      }] } }] })
+    if (url.href === 'https://api.openai.com/v1/responses') {
+      assert.equal(init?.method, 'POST')
+      assert.equal(new Headers(init?.headers).get('Authorization'), 'Bearer integration-openai-key')
+      const request = JSON.parse(String(init?.body))
+      assert.equal(request.model, 'gpt-6-luna')
+      assert.equal(request.store, false)
+      assert.equal(request.text.format.type, 'json_schema')
+      assert.equal(request.text.format.strict, true)
+
+      if (modelOutcome === 'unavailable') return Response.json({ error: { message: 'Test unavailable' } }, { status: 429 })
+      if (modelOutcome === 'incomplete') return Response.json({ status: 'incomplete', output: [] })
+
+      const { links: _links, ...tailoredResume } = baseResume
+      return Response.json({
+        status: 'completed',
+        output: [{
+          type: 'message',
+          role: 'assistant',
+          content: [{
+            type: 'output_text',
+            text: JSON.stringify({
+              tailoredResume,
+              coverLetterText: 'I can help analyse data with SQL.',
+              matchScore: 80,
+              missingKeywords: [],
+              profileSuggestions: [],
+            }),
+          }],
+        }],
+      })
     }
     throw new Error(`Unexpected external request to ${url.hostname}`)
   }
@@ -125,11 +145,17 @@ test('signup is atomic and only one concurrent application can use the free tria
 
   assert.equal((await tailor(applications[0].id)).status, 502)
   assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).freeTrialUsedAt, null)
-  modelResultAvailable = true
+  modelOutcome = 'incomplete'
+  assert.equal((await tailor(applications[0].id)).status, 502)
+  assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).freeTrialUsedAt, null)
+  modelOutcome = 'completed'
   const tailored = await Promise.all(applications.map(({ id }) => tailor(id)))
   assert.deepEqual(tailored.map(({ status }) => status).sort(), [200, 402])
   const stored = await prisma.application.findMany({ where: { userId: user.id } })
-  assert.equal(stored.filter(({ tailoredResumeJson }) => tailoredResumeJson !== null).length, 1)
+  const completed = stored.filter(({ tailoredResumeJson }) => tailoredResumeJson !== null)
+  assert.equal(completed.length, 1)
+  assert.equal(completed[0].coverLetterText, 'I can help analyse data with SQL.')
+  assert.equal(completed[0].tailoredMatchScore, 100)
 })
 
 test('payment callbacks wait for provider confirmation and extend a subscription only once', async () => {

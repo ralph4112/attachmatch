@@ -17,7 +17,6 @@
     "test": "tsx --test test/*.test.ts"
   },
   "dependencies": {
-    "@google/genai": "^2.18.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "@react-pdf/renderer": "^4.8.1",
