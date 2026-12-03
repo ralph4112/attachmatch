@@ -85,13 +85,24 @@ calls the API same-origin and the JWT cookie works without CORS hassle.
 
 ## Production
 
-### Render preview
+### Render with Supabase Postgres
 
-Open a [Render Blueprint for AttachMatch](https://render.com/deploy?repo=https://github.com/ralph4112/attachmatch)
-and enter your `GEMINI_API_KEY` in Render. The Blueprint creates a free web
-service and private PostgreSQL database in Frankfurt, generates the JWT
-secret, and runs migrations before the server starts. The database expires
-after 30 days on the free plan.
+1. Create a dedicated Supabase project for AttachMatch. Choose a European region
+   close to the Render service in Frankfurt. Disable the Data API for this
+   project because AttachMatch reads and writes through its Express server.
+2. In Supabase, open **Connect**, select **Session pooler**, and copy the
+   connection string on port `5432`. Replace the password placeholder with
+   the database password, URL-encoding any reserved characters. Set the URL's
+   `sslmode` query parameter to `require`. Keep this connection string in
+   server-side configuration.
+3. Open the [AttachMatch Render Blueprint](https://render.com/deploy?repo=https://github.com/ralph4112/attachmatch).
+   Enter the connection string as `DATABASE_URL` and your Gemini key as
+   `GEMINI_API_KEY`. For an existing Render service, update the values
+   in its **Environment** settings and redeploy.
+
+Render generates the JWT secret and runs the existing Prisma migrations against
+Supabase before the server starts. Check `/api/health` on the deployed URL to
+confirm that the server can reach the database.
 
 For Google sign-in, configure `GOOGLE_CLIENT_ID` and add the live URL to the
 authorized origins in Google Cloud. To test payments, set the Daraja sandbox
