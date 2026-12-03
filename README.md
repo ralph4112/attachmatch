@@ -85,6 +85,22 @@ calls the API same-origin and the JWT cookie works without CORS hassle.
 
 ## Production
 
+### Render preview
+
+Open a [Render Blueprint for AttachMatch](https://render.com/deploy?repo=https://github.com/ralph4112/attachmatch)
+and enter your `GEMINI_API_KEY` in Render. The Blueprint creates a free web
+service and private PostgreSQL database in Frankfurt, generates the JWT
+secret, and runs migrations before the server starts. The database expires
+after 30 days on the free plan.
+
+For Google sign-in, configure `GOOGLE_CLIENT_ID` and add the live URL to the
+authorized origins in Google Cloud. To test payments, set the Daraja sandbox
+credentials in Render and use the live URL plus `/api/payments/callback` for
+`MPESA_CALLBACK_URL`.
+
+### Manual deployment
+
+
 One Node process serves both `/api` and the React app (`client/dist`). Deploy
 from the **repo root** with env vars only — no extra build tooling on the host.
 
