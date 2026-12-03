@@ -119,9 +119,41 @@ export async function stkPush(args: {
     )
   }
 
+  if (typeof body.MerchantRequestID !== 'string' || !body.MerchantRequestID ||
+      typeof body.CheckoutRequestID !== 'string' || !body.CheckoutRequestID) {
+    throw new MpesaError('Daraja did not return a payment reference')
+  }
+
   return {
-    merchantRequestId: String(body.MerchantRequestID),
-    checkoutRequestId: String(body.CheckoutRequestID),
+    merchantRequestId: body.MerchantRequestID,
+    checkoutRequestId: body.CheckoutRequestID,
     customerMessage: String(body.CustomerMessage ?? ''),
   }
+}
+
+/** Fetches the authoritative outcome of the original STK push. */
+export async function queryStkPush(checkoutRequestId: string): Promise<number | null> {
+  const shortcode = requireEnv('MPESA_SHORTCODE')
+  const timestamp = darajaTimestamp()
+  const password = Buffer.from(`${shortcode}${requireEnv('MPESA_PASSKEY')}${timestamp}`).toString('base64')
+  const token = await getAccessToken()
+
+  const response = await fetch(`${BASE_URL}/mpesa/stkpushquery/v1/query`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      BusinessShortCode: shortcode,
+      Password: password,
+      Timestamp: timestamp,
+      CheckoutRequestID: checkoutRequestId,
+    }),
+    signal: AbortSignal.timeout(10_000),
+  })
+  const body = asRecord(await response.json().catch(() => null))
+  if (!response.ok || !body || body.CheckoutRequestID !== checkoutRequestId) return null
+
+  const code = body.ResultCode
+  if (typeof code === 'number' && Number.isSafeInteger(code)) return code
+  if (typeof code === 'string' && /^\d{1,10}$/.test(code)) return Number(code)
+  return null
 }

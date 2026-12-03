@@ -10,7 +10,7 @@ export type AccessInfo = {
 
 /** Kill-switch for local testing: PAYWALL_DISABLED=true opens all paywall gates. */
 export function isPaywallDisabled(): boolean {
-  return process.env.PAYWALL_DISABLED === 'true'
+  return process.env.NODE_ENV !== 'production' && process.env.PAYWALL_DISABLED === 'true'
 }
 
 /**

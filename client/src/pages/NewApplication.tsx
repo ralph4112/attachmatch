@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import type { ApplicationDetail } from '../../../shared/application'
 import { api } from '../lib/api'
 import { inputCls, labelCls } from '../components/profile/styles'
@@ -42,18 +42,19 @@ export default function NewApplication() {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 px-6 pb-16 pt-24 text-slate-100">
+    <main id="main-content" tabIndex={-1} className="min-h-[calc(100svh-4.75rem)] bg-canvas px-4 pb-16 pt-10 text-ink sm:px-6 sm:pt-14">
       <div className="mx-auto max-w-2xl space-y-6">
         <header>
+          <Link to="/applications" className="mb-3 inline-block text-sm font-semibold text-accent hover:underline">All applications</Link>
           <h1 className="text-3xl font-bold tracking-tight">New application</h1>
-          <p className="mt-1 text-sm text-slate-400">
-            Paste the attachment posting you want your resume tailored to.
+          <p className="mt-1 text-sm text-muted">
+            Add the role details and the full posting so AttachMatch can tailor your CV.
           </p>
         </header>
 
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-6"
+          className="space-y-4 rounded-2xl border border-line bg-panel p-6"
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
@@ -81,16 +82,18 @@ export default function NewApplication() {
           <label className="block">
             <span className={labelCls}>Job description</span>
             <textarea
-              className={`${inputCls} min-h-64 font-mono text-xs`}
+              className={`${inputCls} min-h-48`}
+              aria-describedby="job-description-hint"
               value={jobDescriptionText}
               onChange={(e) => setJobDescriptionText(e.target.value)}
               required
-              placeholder="Paste the full posting here — responsibilities, requirements, qualifications…"
+              placeholder="Paste the responsibilities, requirements and qualifications here."
             />
+            <span id="job-description-hint" className="mt-1 block text-sm text-muted">At least 30 characters</span>
           </label>
 
           {error && (
-            <p className="rounded-lg border border-red-900/60 bg-red-950/50 px-3 py-2 text-sm text-red-300">
+            <p role="alert" className="rounded-lg border border-red-200/60 bg-red-50/50 px-3 py-2 text-sm text-red-800">
               {error}
             </p>
           )}
@@ -98,9 +101,9 @@ export default function NewApplication() {
           <button
             type="submit"
             disabled={submitting}
-            className="rounded-lg bg-emerald-500 px-6 py-2 font-medium text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg bg-accent px-6 py-2 font-medium text-white transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {submitting ? 'Creating…' : 'Create application'}
+            {submitting ? 'Creating…' : 'Save and continue'}
           </button>
         </form>
       </div>

@@ -81,21 +81,21 @@ export default function TailoredResumeView({ application, onSaved }: TailoredRes
   }
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-5">
+    <section className="rounded-2xl border border-line bg-panel p-6 space-y-5">
       <div className="flex items-center justify-between">
-        <h2 className="font-semibold text-slate-100">Tailored resume</h2>
+        <h2 className="font-semibold text-ink">Tailored CV</h2>
         {editing ? (
           <div className="flex gap-2">
             <button
               onClick={cancelEdit}
-              className="rounded-lg border border-slate-700 px-3 py-1 text-sm text-slate-300 hover:border-slate-500"
+              className="rounded-lg border border-line-strong px-3 py-1 text-sm text-body hover:border-muted"
             >
               Cancel
             </button>
             <button
               onClick={handleSave}
               disabled={saving}
-              className="rounded-lg bg-emerald-500 px-3 py-1 text-sm font-medium text-slate-950 hover:bg-emerald-400 disabled:opacity-60"
+              className="rounded-lg bg-accent px-3 py-1 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-60"
             >
               {saving ? 'Saving…' : 'Save edits'}
             </button>
@@ -104,13 +104,13 @@ export default function TailoredResumeView({ application, onSaved }: TailoredRes
           <div className="flex gap-2">
             <button
               onClick={() => setEditing(true)}
-              className="rounded-lg border border-slate-700 px-3 py-1 text-sm text-slate-300 hover:border-slate-500"
+              className="rounded-lg border border-line-strong px-3 py-1 text-sm text-body hover:border-muted"
             >
               Edit
             </button>
             <a
               href={apiUrl(`/api/applications/${application.id}/pdf`)}
-              className="rounded-lg bg-emerald-500 px-3 py-1 text-sm font-medium text-slate-950 transition hover:bg-emerald-400"
+              className="rounded-lg bg-accent px-3 py-1 text-sm font-medium text-white transition hover:bg-accent-hover"
             >
               Download PDF
             </a>
@@ -119,13 +119,13 @@ export default function TailoredResumeView({ application, onSaved }: TailoredRes
       </div>
 
       {error && (
-        <p className="rounded-lg border border-red-900/60 bg-red-950/50 px-3 py-2 text-sm text-red-300">
+        <p className="rounded-lg border border-red-200/60 bg-red-50/50 px-3 py-2 text-sm text-red-800">
           {error}
         </p>
       )}
 
       <div>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Summary</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Summary</h3>
         {editing ? (
           <textarea
             className={`${inputCls} mt-2 min-h-24`}
@@ -133,12 +133,12 @@ export default function TailoredResumeView({ application, onSaved }: TailoredRes
             onChange={(e) => setEdit({ ...edit, summary: e.target.value })}
           />
         ) : (
-          <p className="mt-2 text-sm text-slate-300">{resume.summary}</p>
+          <p className="mt-2 text-sm text-body">{resume.summary}</p>
         )}
       </div>
 
       <div>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Skills</h3>
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Skills</h3>
         {editing ? (
           <label className="mt-2 block">
             <span className={labelCls}>Comma-separated</span>
@@ -153,7 +153,7 @@ export default function TailoredResumeView({ application, onSaved }: TailoredRes
             {resume.skills.map((skill) => (
               <span
                 key={skill}
-                className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs text-slate-300"
+                className="rounded-full border border-line-strong bg-canvas px-2.5 py-0.5 text-xs text-body"
               >
                 {skill}
               </span>
@@ -163,16 +163,16 @@ export default function TailoredResumeView({ application, onSaved }: TailoredRes
       </div>
 
       <div>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
           Experience
         </h3>
         <div className="mt-2 space-y-4">
           {resume.experience.map((exp, i) => (
-            <div key={i} className="rounded-xl border border-slate-800 p-4">
-              <p className="text-sm font-medium text-slate-200">
+            <div key={i} className="rounded-xl border border-line p-4">
+              <p className="text-sm font-medium text-ink">
                 {exp.title} · {exp.organization}
               </p>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-muted">
                 {exp.startDate} — {exp.endDate}
               </p>
               {editing ? (
@@ -187,7 +187,7 @@ export default function TailoredResumeView({ application, onSaved }: TailoredRes
                   }
                 />
               ) : (
-                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-300">
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-body">
                   {exp.bullets.map((bullet, j) => (
                     <li key={j}>{bullet}</li>
                   ))}
@@ -200,20 +200,20 @@ export default function TailoredResumeView({ application, onSaved }: TailoredRes
 
       {(resume.projects ?? []).length > 0 && (
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
             Projects
           </h3>
           <div className="mt-2 space-y-3">
             {(resume.projects ?? []).map((proj, i) => (
-              <div key={i} className="rounded-xl border border-slate-800 p-4">
-                <p className="text-sm font-medium text-slate-200">
+              <div key={i} className="rounded-xl border border-line p-4">
+                <p className="text-sm font-medium text-ink">
                   {proj.name}
-                  {proj.link && <span className="ml-2 text-xs text-slate-500">{proj.link}</span>}
+                  {proj.link && <span className="ml-2 text-xs text-muted">{proj.link}</span>}
                 </p>
                 {proj.technologies.length > 0 && (
-                  <p className="mt-0.5 text-xs text-slate-500">{proj.technologies.join(' · ')}</p>
+                  <p className="mt-0.5 text-xs text-muted">{proj.technologies.join(' · ')}</p>
                 )}
-                <p className="mt-1 text-sm text-slate-300">{proj.description}</p>
+                <p className="mt-1 text-sm text-body">{proj.description}</p>
               </div>
             ))}
           </div>
@@ -221,8 +221,8 @@ export default function TailoredResumeView({ application, onSaved }: TailoredRes
       )}
 
       <div>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Education</h3>
-        <ul className="mt-2 space-y-1 text-sm text-slate-300">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">Education</h3>
+        <ul className="mt-2 space-y-1 text-sm text-body">
           {resume.education.map((edu, i) => (
             <li key={i}>
               {edu.degree} in {edu.field}, {edu.school} ({edu.startYear}–{edu.endYear})
@@ -233,10 +233,10 @@ export default function TailoredResumeView({ application, onSaved }: TailoredRes
 
       {(resume.certifications ?? []).length > 0 && (
         <div>
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
             Certifications
           </h3>
-          <ul className="mt-2 space-y-1 text-sm text-slate-300">
+          <ul className="mt-2 space-y-1 text-sm text-body">
             {(resume.certifications ?? []).map((cert, i) => (
               <li key={i}>
                 {cert.name}

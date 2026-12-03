@@ -11,7 +11,7 @@ A student builds a base resume profile once, pastes a job description, and gets 
 | Frontend | React (Vite) + TypeScript + Tailwind CSS v4                 |
 | Backend  | Node.js + Express + TypeScript (run with `tsx`)             |
 | Database | PostgreSQL via Prisma ORM                                   |
-| AI       | Google Gemini (`gemini-3.7-flash` via `@google/genai`)      |
+| AI       | Google Gemini (`gemini-3.8-flash` via `@google/genai`)      |
 | Auth     | JWT in an httpOnly cookie                                   |
 | Payments | Safaricom M-Pesa Daraja API (STK Push, sandbox first)       |
 | PDF      | `@react-pdf/renderer` (server-side, streams the resume PDF) |
@@ -27,7 +27,7 @@ attachmatch/
 
 ## Prerequisites
 
-- Node.js 20+ and npm 10+
+- Node.js 24 LTS (run `nvm use` if you use nvm) and npm 11+
 - A PostgreSQL database running locally (or a hosted connection string)
 - API credentials (see `server/.env.example` for where each one comes from):
   - Google AI Studio (Gemini) key
@@ -37,7 +37,7 @@ attachmatch/
 
 ```bash
 # 1. Install all dependencies (client + server via workspaces)
-npm install
+npm ci
 
 # 2. Configure environment
 cp server/.env.example server/.env
@@ -99,7 +99,7 @@ boots Express. Set `NODE_ENV=production` so auth cookies are `Secure`.
 On Render / Railway / Fly:
 
 1. Root directory: `attachmatch` (or the repo root if this project is the repo).
-2. Build command: `npm install && npm run build`
+2. Build command: `npm ci && npm run build`
 3. Start command: `npm start` (or leave default — `Procfile` is `web: npm start`)
 4. Add a PostgreSQL addon and paste its URL into `DATABASE_URL`.
 5. Copy every key from `server/.env.example` into the host's env. Use a **new**
@@ -154,6 +154,23 @@ ngrok http 4000
 - Every API error returns `{ "error": "message" }` with an appropriate HTTP status code.
 - Auth uses a JWT in an httpOnly cookie; the frontend keeps a lightweight
   `AuthContext` hydrated from `GET /api/auth/me`.
+
+## Verification
+
+Run `npm run check` with `DATABASE_URL` set to a migrated test PostgreSQL database.
+It builds the frontend, type-checks both workspaces, and tests the API against
+PostgreSQL. Tests simulate Gemini and M-Pesa, so they need no provider credentials.
+GitHub Actions runs the checks and scans the lockfile for high or critical npm
+advisories on pull requests and pushes to `main`.
+
+The lockfile pins a patched Effect release for Prisma. `npm ci` installs it,
+but some npm versions report the override as invalid in `npm ls` due to an
+[npm workspace issue](https://github.com/npm/cli/issues/9514).
+
+M-Pesa notifications trigger a server-side Daraja status query. If verification
+is temporarily unavailable, the payment stays pending and the callback returns
+HTTP 503. A confirmed payment extends the subscription once, even if Daraja
+delivers the notification again.
 
 ## Build Progress
 

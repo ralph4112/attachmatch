@@ -8,8 +8,8 @@ export default function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-700 border-t-emerald-400" />
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-accent" />
       </div>
     )
   }

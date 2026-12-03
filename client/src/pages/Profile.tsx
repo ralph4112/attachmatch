@@ -21,24 +21,23 @@ export default function Profile() {
   }, [])
 
   return (
-    <main className="min-h-screen bg-slate-950 px-6 pb-16 pt-24 text-slate-100">
+    <main id="main-content" tabIndex={-1} className="min-h-[calc(100svh-4.75rem)] bg-canvas px-4 pb-16 pt-10 text-ink sm:px-6 sm:pt-14">
       <div className="mx-auto max-w-3xl space-y-6">
         <header>
-          <h1 className="text-3xl font-bold tracking-tight">Your base resume</h1>
-          <p className="mt-1 text-sm text-slate-400">
-            This is the source of truth the AI tailors from for each application. Keep it
-            complete and truthful.
+          <h1 className="text-3xl font-bold tracking-tight">Your base CV</h1>
+          <p className="mt-1 text-sm text-muted">
+            Add your education, projects and skills once. AttachMatch uses them to draft a CV for each role.
           </p>
         </header>
 
         {loading && (
           <div className="flex justify-center py-16">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-700 border-t-emerald-400" />
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-accent" />
           </div>
         )}
 
         {error && (
-          <p className="rounded-lg border border-red-900/60 bg-red-950/50 px-3 py-2 text-sm text-red-300">
+          <p className="rounded-lg border border-red-200/60 bg-red-50/50 px-3 py-2 text-sm text-red-800">
             {error}
           </p>
         )}

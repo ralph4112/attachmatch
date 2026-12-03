@@ -33,11 +33,9 @@ console.log(
   `created user#${user.id} (${user.email}) | profile: ${!!user.profile} | applications: ${user.applications.length}`,
 )
 
-const app = user.applications[0]!
 const payment = await prisma.payment.create({
   data: {
     userId: user.id,
-    applicationId: app.id,
     phoneNumber: '254700000000',
     amountKes: 50,
   },
@@ -50,4 +48,5 @@ await prisma.profile.deleteMany({ where: { userId: user.id } })
 await prisma.user.delete({ where: { id: user.id } })
 console.log('cleaned up — database round-trip OK')
 
+await prisma.$disconnect()
 await prisma.$disconnect()

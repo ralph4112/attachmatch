@@ -1,24 +1,12 @@
-import { useNavigate } from 'react-router-dom'
 import AuthForm from '../components/AuthForm'
 import { useAuth } from '../auth/AuthContext'
 
 export default function Signup() {
   const { signup, loginWithGoogle } = useAuth()
-  const navigate = useNavigate()
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6">
-      <AuthForm
-        mode="signup"
-        onSubmit={async (email, password, name) => {
-          await signup(email, password, name)
-          navigate('/', { replace: true })
-        }}
-        onGoogle={async (credential) => {
-          await loginWithGoogle(credential)
-          navigate('/', { replace: true })
-        }}
-      />
+    <main id="main-content" tabIndex={-1} className="flex min-h-[calc(100svh-4.75rem)] items-center justify-center bg-canvas px-4 py-10">
+      <AuthForm mode="signup" onSubmit={signup} onGoogle={loginWithGoogle} />
     </main>
   )
 }

@@ -5,6 +5,10 @@ function requireSecret(): string {
   if (!secret) {
     throw new Error('JWT_SECRET is not set — copy server/.env.example to server/.env')
   }
+  if (process.env.NODE_ENV === 'production' &&
+      (Buffer.byteLength(secret) < 32 || secret.startsWith('change-me'))) {
+    throw new Error('Set JWT_SECRET to a randomly generated secret of at least 32 bytes')
+  }
   return secret
 }
 

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { ApplicationDetail } from '../../../../shared/application'
 import { api } from '../../lib/api'
 import { useAuth } from '../../auth/AuthContext'
@@ -33,38 +34,41 @@ export default function TailorPanel({ applicationId, onTailored }: TailorPanelPr
   }
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 text-center space-y-4">
+    <section className="rounded-2xl border border-line bg-panel p-6 space-y-4">
+      <h2 className="text-xl font-semibold text-ink">Tailor your CV</h2>
+      <p className="text-body">
+        AttachMatch uses your <Link to="/profile" className="font-medium text-accent underline">base CV</Link> to draft a CV and cover letter for this role.
+      </p>
       {testing ? (
-        <p className="text-slate-300">
-          <span className="font-semibold text-violet-400">Testing mode</span> — paywall disabled,
+        <p className="text-body">
+          <span className="font-semibold text-violet-800">Testing mode</span> — paywall disabled,
           trials are not consumed.
         </p>
       ) : subscribed ? (
-        <p className="text-slate-300">Subscription active. Ready when you are.</p>
+        <p className="text-body">Subscription active. Ready when you are.</p>
       ) : trialAvailable ? (
-        <p className="text-slate-300">
-          You have <span className="font-semibold text-emerald-400">1 free trial</span> — this
-          tailor is on us.
+        <p className="text-body">
+          You have <span className="font-semibold text-accent">1 free trial</span> — you can tailor this CV for free.
         </p>
       ) : null}
       <button
         onClick={handleTailor}
         disabled={tailoring}
-        className="rounded-lg bg-emerald-500 px-6 py-2 font-medium text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+        className="rounded-lg bg-accent px-6 py-2 font-medium text-white transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
       >
         {tailoring
           ? 'Tailoring with AI… (can take ~30s)'
           : trialAvailable && !subscribed
-            ? 'Tailor my resume with AI (free trial)'
-            : 'Tailor my resume with AI'}
+            ? 'Tailor my CV for free'
+            : 'Tailor my CV'}
       </button>
       {tailoring && (
         <div className="flex justify-center">
-          <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-700 border-t-emerald-400" />
+          <div className="h-6 w-6 animate-spin rounded-full border-2 border-line-strong border-t-accent" />
         </div>
       )}
       {error && (
-        <p className="rounded-lg border border-red-900/60 bg-red-950/50 px-3 py-2 text-sm text-red-300">
+        <p role="alert" className="rounded-lg border border-red-200/60 bg-red-50/50 px-3 py-2 text-sm text-red-800">
           {error}
         </p>
       )}

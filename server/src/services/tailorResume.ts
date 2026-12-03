@@ -30,7 +30,7 @@ export class TailorError extends Error {
   }
 }
 
-const MODEL = process.env.GEMINI_MODEL ?? 'gemini-3.7-flash'
+const MODEL = process.env.GEMINI_MODEL ?? 'gemini-3.8-flash'
 
 /** Coverage target for the tailored resume; below this we run one refinement pass. */
 const TARGET_COVERAGE = 85
@@ -149,6 +149,7 @@ async function callModel(prompt: string): Promise<string> {
     config: {
       // Ask the API for strict JSON; we still parse defensively below.
       responseMimeType: 'application/json',
+      httpOptions: { timeout: 30_000 },
       maxOutputTokens: 4096,
     },
   })
@@ -240,7 +241,7 @@ export async function tailorResume(
       }
     } catch (err) {
       // Refinement is best-effort — the valid first pass still stands.
-      console.warn('Tailor refinement pass failed, keeping first pass:', err)
+      console.warn('Tailor refinement failed', { error: err instanceof Error ? err.name : 'UnknownError' })
     }
   }
 

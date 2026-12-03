@@ -25,9 +25,9 @@ export default function ExperienceEditor({ items, onChange }: ExperienceEditorPr
   return (
     <div className="space-y-4">
       {items.map((item, index) => (
-        <div key={index} className="space-y-3 rounded-xl border border-slate-800 p-4">
+        <div key={index} className="space-y-3 rounded-xl border border-line p-4">
           <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-slate-300">Experience #{index + 1}</span>
+            <span className="text-sm font-medium text-body">Experience #{index + 1}</span>
             <button
               type="button"
               onClick={() => onChange(items.filter((_, i) => i !== index))}

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import type { BaseResume, ResumeCertification, ResumeEducation } from '../../../../shared/resume'
 import { api } from '../../lib/api'
 import EducationEditor from './EducationEditor'
@@ -166,9 +167,10 @@ export default function ProfileForm({ initial }: { initial: BaseResume }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <section className={sectionCls}>
-        <h2 className="font-semibold text-slate-100">Professional summary</h2>
+        <label htmlFor="profile-summary" className="font-semibold text-ink">Professional summary</label>
         <textarea
-          className={`${inputCls} min-h-28`}
+          id="profile-summary"
+          className={`${inputCls} mt-2 block min-h-28`}
           value={form.summary}
           onChange={(e) => patch({ summary: e.target.value })}
           placeholder="Third-year Computer Science student at the University of Nairobi with a passion for backend systems…"
@@ -176,12 +178,12 @@ export default function ProfileForm({ initial }: { initial: BaseResume }) {
       </section>
 
       <section className={sectionCls}>
-        <h2 className="font-semibold text-slate-100">Education</h2>
+        <h2 className="font-semibold text-ink">Education</h2>
         <EducationEditor items={form.education} onChange={(education) => patch({ education })} />
       </section>
 
       <section className={sectionCls}>
-        <h2 className="font-semibold text-slate-100">Experience</h2>
+        <h2 className="font-semibold text-ink">Experience</h2>
         <ExperienceEditor
           items={form.experience}
           onChange={(experience) => patch({ experience })}
@@ -189,15 +191,15 @@ export default function ProfileForm({ initial }: { initial: BaseResume }) {
       </section>
 
       <section className={sectionCls}>
-        <h2 className="font-semibold text-slate-100">Projects</h2>
-        <p className="text-sm text-slate-400">
+        <h2 className="font-semibold text-ink">Projects</h2>
+        <p className="text-sm text-muted">
           Personal, coursework, or open-source projects — anything that shows your skills in action.
         </p>
         <ProjectsEditor items={form.projects} onChange={(projects) => patch({ projects })} />
       </section>
 
       <section className={sectionCls}>
-        <h2 className="font-semibold text-slate-100">Certifications</h2>
+        <h2 className="font-semibold text-ink">Certifications</h2>
         <CertificationsEditor
           items={form.certifications}
           onChange={(certifications) => patch({ certifications })}
@@ -205,7 +207,7 @@ export default function ProfileForm({ initial }: { initial: BaseResume }) {
       </section>
 
       <section className={sectionCls}>
-        <h2 className="font-semibold text-slate-100">Skills</h2>
+        <h2 className="font-semibold text-ink">Skills</h2>
         <label className="block">
           <span className={labelCls}>Comma-separated</span>
           <input
@@ -218,7 +220,7 @@ export default function ProfileForm({ initial }: { initial: BaseResume }) {
       </section>
 
       <section className={sectionCls}>
-        <h2 className="font-semibold text-slate-100">Links</h2>
+        <h2 className="font-semibold text-ink">Links</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block">
             <span className={labelCls}>LinkedIn</span>
@@ -242,23 +244,26 @@ export default function ProfileForm({ initial }: { initial: BaseResume }) {
       </section>
 
       {error && (
-        <p className="rounded-lg border border-red-900/60 bg-red-950/50 px-3 py-2 text-sm text-red-300">
+        <p className="rounded-lg border border-red-200/60 bg-red-50/50 px-3 py-2 text-sm text-red-800">
           {error}
         </p>
       )}
 
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-4">
         <button
           type="submit"
           disabled={saving}
-          className="rounded-lg bg-emerald-500 px-6 py-2 font-medium text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-lg bg-accent px-6 py-2 font-medium text-white transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {saving ? 'Saving…' : 'Save profile'}
+          {saving ? 'Saving…' : 'Save base CV'}
         </button>
         {savedAt && (
-          <span className="text-sm text-emerald-400">
-            Saved at {savedAt.toLocaleTimeString()}
-          </span>
+          <>
+            <span className="text-sm text-accent" role="status">Base CV saved</span>
+            <Link to="/applications/new" className="button button-secondary">
+              Start an application
+            </Link>
+          </>
         )}
       </div>
     </form>

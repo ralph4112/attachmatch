@@ -76,11 +76,11 @@ export default function GoogleSignInButton({
 
         hostRef.current.innerHTML = ''
         window.google.accounts.id.renderButton(hostRef.current, {
-          theme: 'filled_black',
+          theme: 'outline',
           size: 'large',
           text: mode === 'signup' ? 'signup_with' : 'continue_with',
           shape: 'rectangular',
-          width: 320,
+          width: Math.min(320, hostRef.current.parentElement?.clientWidth ?? 320),
         })
         setAvailable(true)
         onAvailabilityChange?.(true)
@@ -99,7 +99,7 @@ export default function GoogleSignInButton({
   }, [mode, onAvailabilityChange])
 
   return (
-    <div className={available ? 'flex justify-center' : 'hidden'} aria-hidden={!available}>
+    <div className="flex justify-center" aria-hidden={!available}>
       <div
         ref={hostRef}
         className={disabled ? 'pointer-events-none opacity-60' : undefined}

@@ -139,22 +139,25 @@ applicationsRouter.post('/:id/tailor', async (req, res) => {
 
     // The free trial is only consumed by a successful tailor — a failed AI
     // call must never burn it. Testing mode (paywall disabled) never burns it.
-    const updated =
-      access.subscribed || access.testing
-        ? await prisma.application.update({ where: { id: application.id }, data: resumeData })
-        : (
-          await prisma.$transaction([
-            prisma.application.update({ where: { id: application.id }, data: resumeData }),
-            prisma.user.update({
-              where: { id: user.id },
-              data: { freeTrialUsedAt: new Date() },
-            }),
-          ])
-        )[0]
+    const updated = access.subscribed || access.testing
+      ? await prisma.application.update({ where: { id: application.id }, data: resumeData })
+      : await prisma.$transaction(async (tx) => {
+          const claimed = await tx.user.updateMany({
+            where: { id: user.id, freeTrialUsedAt: null },
+            data: { freeTrialUsedAt: new Date() },
+          })
+          if (claimed.count === 0) return null
+          return tx.application.update({ where: { id: application.id }, data: resumeData })
+        })
+
+    if (!updated) {
+      res.status(402).json({ error: 'Your free trial has already been used' })
+      return
+    }
 
     res.json({ application: updated })
   } catch (err) {
-    console.error('Tailoring failed:', err)
+    console.error('Tailoring failed', { error: err instanceof Error ? err.name : 'UnknownError' })
     res.status(502).json({
       error: err instanceof Error && err.name === 'TailorError' ? err.message : 'AI tailoring failed — please try again',
     })

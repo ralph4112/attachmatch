@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from '../../lib/api'
-import { useAuth } from '../../auth/AuthContext'
 import { inputCls } from '../profile/styles'
 
 interface PaywallPanelProps {
@@ -15,8 +14,8 @@ const POLL_INTERVAL_MS = 3000
 const MAX_POLLS = 25 // ~75 seconds
 
 export default function PaywallPanel({ onSubscribed }: PaywallPanelProps) {
-  const { refresh } = useAuth()
   const [phone, setPhone] = useState('')
+  const [paymentId, setPaymentId] = useState<number | null>(null)
   const [priceKes, setPriceKes] = useState<number | null>(null)
   const [phase, setPhase] = useState<Phase>('idle')
   const [error, setError] = useState<string | null>(null)
@@ -28,49 +27,57 @@ export default function PaywallPanel({ onSubscribed }: PaywallPanelProps) {
   }, [])
 
   useEffect(() => {
-    if (phase !== 'waiting') return
+    if (phase !== 'waiting' || paymentId === null) return
 
-    let polls = 0
-    const timer = setInterval(() => {
-      void (async () => {
-        polls += 1
-        try {
-          const data = await api<{ payment: { status: string } | null }>(
-            '/api/payments/status',
-          )
-          if (data.payment?.status === 'completed') {
-            clearInterval(timer)
-            await refresh()
-            onSubscribed()
-          } else if (data.payment?.status === 'failed') {
-            clearInterval(timer)
-            setPhase('failed')
-            setError('Payment failed or was cancelled. You can try again.')
-          } else if (polls >= MAX_POLLS) {
-            clearInterval(timer)
-            setPhase('failed')
-            setError(
-              'Timed out waiting for confirmation. If you completed the payment, refresh this page.',
-            )
-          }
-        } catch {
-          // transient error — keep polling
+    const controller = new AbortController()
+    const deadline = Date.now() + MAX_POLLS * POLL_INTERVAL_MS
+    let timer: ReturnType<typeof setTimeout>
+
+    async function poll() {
+      if (Date.now() >= deadline) {
+        setPhase('failed')
+        setError('Still waiting for confirmation. If you paid, refresh this page before trying again.')
+        return
+      }
+      try {
+        const data = await api<{ payment: { status: string } | null }>(
+          `/api/payments/status?id=${paymentId}`,
+          { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) },
+        )
+        if (controller.signal.aborted) return
+
+        if (data.payment?.status === 'completed') {
+          onSubscribed()
+          return
         }
-      })()
-    }, POLL_INTERVAL_MS)
+        if (data.payment?.status === 'failed') {
+          setPhase('failed')
+          setError('Payment failed or was cancelled. You can try again.')
+          return
+        }
+      } catch {
+        // Retry transient errors within the same deadline.
+      }
+      if (!controller.signal.aborted) timer = setTimeout(() => void poll(), POLL_INTERVAL_MS)
+    }
 
-    return () => clearInterval(timer)
-  }, [phase, onSubscribed, refresh])
+    timer = setTimeout(() => void poll(), POLL_INTERVAL_MS)
+    return () => {
+      controller.abort()
+      clearTimeout(timer)
+    }
+  }, [phase, paymentId, onSubscribed])
 
   async function handlePay(e: FormEvent) {
     e.preventDefault()
     setError(null)
     setPhase('pushing')
     try {
-      await api('/api/payments/stk-push', {
+      const { payment } = await api<{ payment: { id: number } }>('/api/payments/stk-push', {
         method: 'POST',
         body: JSON.stringify({ phoneNumber: phone }),
       })
+      setPaymentId(payment.id)
       setPhase('waiting')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to start payment')
@@ -80,12 +87,12 @@ export default function PaywallPanel({ onSubscribed }: PaywallPanelProps) {
 
   if (phase === 'waiting') {
     return (
-      <section className="rounded-2xl border border-emerald-800 bg-emerald-950/40 p-6 text-center space-y-3">
+      <section role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-6 text-center space-y-3">
         <div className="flex justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-700 border-t-emerald-400" />
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-accent" />
         </div>
-        <p className="font-medium text-slate-100">Check your phone</p>
-        <p className="text-sm text-slate-400">
+        <p className="font-medium text-ink">Check your phone</p>
+        <p className="text-sm text-muted">
           Enter your M-Pesa PIN to authorize the subscription. This page updates automatically.
         </p>
       </section>
@@ -93,18 +100,21 @@ export default function PaywallPanel({ onSubscribed }: PaywallPanelProps) {
   }
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-4">
+    <section className="rounded-2xl border border-line bg-panel p-6 space-y-4">
       <div className="text-center">
-        <p className="text-slate-300">Your free trial has been used.</p>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="text-body">Your free trial has been used.</p>
+        <p className="mt-1 text-sm text-muted">
           Subscribe for unlimited AI tailoring, match scores and cover letters —{' '}
           {priceKes !== null ? `KES ${priceKes.toLocaleString()}` : '…'} per month, cancel anytime.
         </p>
       </div>
 
       <form onSubmit={handlePay} className="mx-auto flex max-w-sm flex-col gap-3">
+        <label htmlFor="mpesa-phone" className="font-medium text-body">M-Pesa phone number</label>
         <input
+          id="mpesa-phone"
           type="tel"
+          autoComplete="tel"
           className={`${inputCls} text-center`}
           value={phone}
           onChange={(e) => setPhone(e.target.value)}
@@ -114,7 +124,7 @@ export default function PaywallPanel({ onSubscribed }: PaywallPanelProps) {
         <button
           type="submit"
           disabled={phase === 'pushing'}
-          className="rounded-lg bg-emerald-500 px-6 py-2 font-medium text-slate-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60"
+          className="rounded-lg bg-accent px-6 py-2 font-medium text-white transition hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
         >
           {phase === 'pushing'
             ? 'Sending prompt…'
@@ -123,7 +133,7 @@ export default function PaywallPanel({ onSubscribed }: PaywallPanelProps) {
       </form>
 
       {error && (
-        <p className="rounded-lg border border-red-900/60 bg-red-950/50 px-3 py-2 text-sm text-red-300">
+        <p role="alert" className="rounded-lg border border-red-200/60 bg-red-50/50 px-3 py-2 text-sm text-red-800">
           {error}
         </p>
       )}

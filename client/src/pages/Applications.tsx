@@ -3,19 +3,9 @@ import { Link } from 'react-router-dom'
 import type { ApplicationSummary } from '../../../shared/application'
 import { api } from '../lib/api'
 
-function StatusBadge({ label, tone }: { label: string; tone: 'green' | 'amber' | 'slate' }) {
-  const tones = {
-    green: 'border-emerald-800 bg-emerald-950/60 text-emerald-300',
-    amber: 'border-amber-800 bg-amber-950/60 text-amber-300',
-    slate: 'border-slate-700 bg-slate-900 text-slate-400',
-  }
-  return (
-    <span className={`rounded-full border px-2 py-0.5 text-xs ${tones[tone]}`}>{label}</span>
-  )
-}
-
 export default function Applications() {
   const [applications, setApplications] = useState<ApplicationSummary[]>([])
+  const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -28,71 +18,98 @@ export default function Applications() {
       .finally(() => setLoading(false))
   }, [])
 
+  const normalizedQuery = query.trim().toLowerCase()
+  const visibleApplications = applications.filter((application) =>
+    [application.roleTitle, application.companyName].some((value) =>
+      value.toLowerCase().includes(normalizedQuery),
+    ),
+  )
+
   return (
-    <main className="min-h-screen bg-slate-950 px-6 pb-16 pt-24 text-slate-100">
-      <div className="mx-auto max-w-3xl space-y-6">
-        <header className="flex items-center justify-between">
+    <main id="main-content" tabIndex={-1} className="min-h-[calc(100svh-4.75rem)] bg-canvas px-4 pb-16 pt-10 text-ink sm:px-6 sm:pt-14">
+      <div className="mx-auto max-w-4xl space-y-6">
+        <header className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Applications</h1>
-            <p className="mt-1 text-sm text-slate-400">
-              Every role you've tailored a resume for.
-            </p>
+            <h1 className="text-4xl font-bold tracking-tight">Applications</h1>
+            <p className="mt-2 text-muted">Manage your roles, tailored CVs and cover letters.</p>
           </div>
-          <Link
-            to="/applications/new"
-            className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-medium text-slate-950 transition hover:bg-emerald-400"
-          >
-            + New Application
+          <Link to="/applications/new" className="button button-primary">
+            New application
           </Link>
         </header>
 
         {loading && (
-          <div className="flex justify-center py-16">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-700 border-t-emerald-400" />
-          </div>
+          <p role="status" className="rounded-2xl border border-line bg-panel p-6 text-muted">
+            Loading applications…
+          </p>
         )}
 
         {error && (
-          <p className="rounded-lg border border-red-900/60 bg-red-950/50 px-3 py-2 text-sm text-red-300">
+          <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
             {error}
           </p>
         )}
 
         {!loading && !error && applications.length === 0 && (
-          <div className="rounded-2xl border border-dashed border-slate-700 py-16 text-center">
-            <p className="text-slate-400">No applications yet.</p>
-            <p className="mt-1 text-sm text-slate-500">
-              Paste a job description and let AI do the tailoring.
+          <section className="rounded-2xl border border-line bg-panel px-5 py-12 text-center">
+            <h2 className="text-xl font-semibold">No applications yet</h2>
+            <p className="mx-auto mt-2 max-w-md text-muted">
+              Save a job posting to tailor your CV and cover letter to the role.
             </p>
-          </div>
+            <Link to="/profile" className="mt-5 inline-block font-semibold text-accent hover:underline">
+              Set up or edit your base CV
+            </Link>
+          </section>
         )}
 
-        <ul className="space-y-3">
-          {applications.map((app) => (
-            <li key={app.id}>
-              <Link
-                to={`/applications/${app.id}`}
-                className="block rounded-2xl border border-slate-800 bg-slate-900/60 p-5 transition hover:border-slate-600"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <h2 className="font-semibold text-slate-100">{app.roleTitle}</h2>
-                    <p className="text-sm text-slate-400">{app.companyName}</p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    {app.matchScore !== null && (
-                      <StatusBadge label={`${Math.round(app.matchScore)}% match`} tone="green" />
-                    )}
-                    <StatusBadge label={app.status} tone="slate" />
-                  </div>
-                </div>
-                <p className="mt-2 text-xs text-slate-500">
-                  Created {new Date(app.createdAt).toLocaleDateString()}
-                </p>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {applications.length > 0 && (
+          <div className="space-y-4">
+            <label className="block max-w-sm">
+              <span className="mb-1 block text-sm font-semibold text-body">Search applications</span>
+              <input
+                type="search"
+                className="w-full rounded-lg border border-line-strong bg-panel px-3 py-2"
+                placeholder="Role or company"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+            {visibleApplications.length === 0 ? (
+              <p role="status" className="rounded-2xl border border-line bg-panel p-6 text-muted">
+                No applications match your search.
+              </p>
+            ) : (
+              <ul className="space-y-3">
+                {visibleApplications.map((application) => (
+                  <li key={application.id}>
+                    <Link
+                      to={`/applications/${application.id}`}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-panel p-5 transition hover:border-accent"
+                    >
+                      <div className="min-w-0 wrap-anywhere">
+                        <h2 className="font-semibold text-ink">{application.roleTitle}</h2>
+                        <p className="text-sm text-muted">{application.companyName}</p>
+                        <p className="mt-2 text-sm text-muted">
+                          Created {new Date(application.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 text-sm">
+                        {application.matchScore !== null && (
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-800">
+                            {Math.round(application.matchScore)}% base CV match
+                          </span>
+                        )}
+                        <span className="rounded-full bg-canvas px-2.5 py-1 capitalize text-body">
+                          {application.status}
+                        </span>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </div>
     </main>
   )

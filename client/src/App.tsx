@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useAuth } from './auth/AuthContext'
 import { getAccess } from './lib/access'
 import ErrorBoundary from './components/ErrorBoundary'
@@ -23,7 +23,7 @@ function PlanBadge() {
 
   if (testing) {
     return (
-      <span className="rounded-full border border-violet-800 bg-violet-950/60 px-2.5 py-0.5 text-xs text-violet-300">
+      <span className="rounded-full border border-violet-200 bg-violet-50/60 px-2.5 py-0.5 text-xs text-violet-800">
         Testing mode
       </span>
     )
@@ -31,7 +31,7 @@ function PlanBadge() {
   if (subscribed) {
     return (
       <span
-        className="rounded-full border border-emerald-800 bg-emerald-950/60 px-2.5 py-0.5 text-xs text-emerald-300"
+        className="rounded-full border border-emerald-200 bg-emerald-50/60 px-2.5 py-0.5 text-xs text-emerald-800"
         title={`Active until ${new Date(subscriptionExpiresAt!).toLocaleDateString()}`}
       >
         Pro
@@ -40,13 +40,13 @@ function PlanBadge() {
   }
   if (trialAvailable) {
     return (
-      <span className="rounded-full border border-amber-800 bg-amber-950/60 px-2.5 py-0.5 text-xs text-amber-300">
+      <span className="rounded-full border border-amber-200 bg-amber-50/60 px-2.5 py-0.5 text-xs text-amber-900">
         1 free trial
       </span>
     )
   }
   return (
-    <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-xs text-slate-400">
+    <span className="rounded-full border border-line-strong bg-panel px-2.5 py-0.5 text-xs text-muted">
       Trial used
     </span>
   )
@@ -54,60 +54,69 @@ function PlanBadge() {
 
 function NavBar() {
   const { user, logout } = useAuth()
+  const { pathname } = useLocation()
 
   return (
-    <nav className="fixed inset-x-0 top-0 z-10 border-b border-slate-800 bg-slate-950/80 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
-        <Link to="/" className="font-bold text-slate-100">
-          Attach<span className="text-emerald-400">Match</span>
+    <header className="site-header">
+      <div className="site-width header-inner">
+        <Link to="/" className="brand">
+          <span className="brand-mark" aria-hidden="true"><i /><i /></span>
+          <span>AttachMatch</span>
         </Link>
-        <div className="flex items-center gap-4 text-sm">
-          {user ? (
-            <>
-              <Link to="/applications" className="text-slate-300 hover:text-emerald-400">
-                Applications
-              </Link>
-              <Link to="/profile" className="text-slate-300 hover:text-emerald-400">
-                Profile
-              </Link>
+        {user ? (
+          <>
+            <nav className="main-nav" aria-label="Workspace">
+              <NavLink to="/applications">Applications</NavLink>
+              <NavLink to="/profile">Base CV</NavLink>
+            </nav>
+            <div className="header-actions">
               <PlanBadge />
-              <span className="hidden text-slate-400 sm:inline">{user.email}</span>
-              <button
-                onClick={() => void logout()}
-                className="rounded-lg border border-slate-700 px-3 py-1.5 text-slate-200 transition hover:border-slate-500"
-              >
+              <button type="button" onClick={() => void logout()} className="button button-secondary">
                 Log out
               </button>
-            </>
-          ) : (
-            <Link to="/login" className="text-slate-300 hover:text-emerald-400">
-              Log in
-            </Link>
-          )}
-        </div>
+            </div>
+          </>
+        ) : (
+          <>
+            {pathname === '/' && (
+              <nav className="main-nav public-nav" aria-label="Product">
+                <a href="#how-it-works">How it works</a>
+                <a href="#pricing">Pricing</a>
+              </nav>
+            )}
+            <div className="header-actions">
+              <Link to="/login" className="login-link">Log in</Link>
+              <Link to="/signup" className="button button-primary">Get started</Link>
+            </div>
+          </>
+        )}
       </div>
-    </nav>
+    </header>
   )
 }
 
-/** Login/signup make no sense when already authenticated — send the user to their apps. */
-function RedirectIfAuthed({ children }: { children: ReactNode }) {
+function RedirectIfAuthed({ children, signup = false }: { children: ReactNode; signup?: boolean }) {
   const { user, loading } = useAuth()
+  const { state } = useLocation()
+  const from = (state as { from?: string } | null)?.from
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-950">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-700 border-t-emerald-400" />
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-line-strong border-t-accent" />
       </div>
     )
   }
-  if (user) return <Navigate to="/applications" replace />
+  if (user) return <Navigate to={signup ? '/profile' : (from ?? '/applications')} replace />
   return <>{children}</>
 }
 
 export default function App() {
   return (
     <BrowserRouter>
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-20 focus:rounded-lg focus:bg-panel focus:p-3">
+        Skip to content
+      </a>
       <NavBar />
       <ErrorBoundary>
         <Routes>
@@ -123,7 +132,7 @@ export default function App() {
           <Route
             path="/signup"
             element={
-              <RedirectIfAuthed>
+              <RedirectIfAuthed signup>
                 <Signup />
               </RedirectIfAuthed>
             }
