@@ -49,6 +49,19 @@ before(async () => {
       assert.equal(request.text.format.type, 'json_schema')
       assert.equal(request.text.format.strict, true)
 
+      if (request.text.format.name === 'imported_cv') {
+        assert.match(request.input, /Jane Student/)
+        assert.deepEqual(request.text.format.schema.properties.links.required, ['linkedin', 'portfolio'])
+        return Response.json({
+          status: 'completed',
+          output: [{
+            type: 'message',
+            role: 'assistant',
+            content: [{ type: 'output_text', text: JSON.stringify(baseResume) }],
+          }],
+        })
+      }
+
       if (modelOutcome === 'unavailable') return Response.json({ error: { message: 'Test unavailable' } }, { status: 429 })
       if (modelOutcome === 'incomplete') return Response.json({ status: 'incomplete', output: [] })
 
@@ -137,7 +150,7 @@ test('signup is atomic and only one concurrent application can use the free tria
   const Cookie = created.headers.get('set-cookie')!.split(';', 1)[0]
 
   await prisma.profile.create({ data: { userId: user.id, baseResumeJson: baseResume } })
-  const jobDescriptionText = 'SQL analyst SQL analyst SQL analyst'
+  const jobDescriptionText = 'SQL analyst. SQL analyst. SQL analyst.'
   const applications = await Promise.all(['Company A', 'Company B'].map((companyName) =>
     prisma.application.create({ data: { userId: user.id, companyName, roleTitle: 'SQL Analyst', jobDescriptionText } }),
   ))
@@ -156,6 +169,53 @@ test('signup is atomic and only one concurrent application can use the free tria
   assert.equal(completed.length, 1)
   assert.equal(completed[0].coverLetterText, 'I can help analyse data with SQL.')
   assert.equal(completed[0].tailoredMatchScore, 100)
+
+  const edited = await originalFetch(`${origin}/api/applications/${completed[0].id}`, {
+    method: 'PATCH',
+    headers: { Cookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tailoredResumeJson: { ...baseResume, summary: 'Community volunteer', skills: [] } }),
+  })
+  assert.equal(edited.status, 200)
+  const application = await prisma.application.findUniqueOrThrow({ where: { id: completed[0].id } })
+  assert.equal(application.tailoredMatchScore, 0)
+  assert.match(JSON.stringify(application.tailoredResumeJson), /"sql"/)
+  assert.equal(application.coverLetterText, completed[0].coverLetterText)
+})
+
+test('CV import returns a reviewable draft and only a saved CV can be exported', async () => {
+  const path = '/api/profile/import'
+  const text = 'Jane Student\nProfessional summary\nStatistics student with experience in SQL and reporting.'
+  assert.equal((await post(path, { text })).status, 401)
+  const signup = await post('/api/auth/signup', {
+    email: `import-${randomUUID()}@example.test`,
+    password,
+    name: 'Jane Student',
+  })
+  assert.equal(signup.status, 201)
+  const { user } = await signup.json() as { user: { id: number } }
+  userIds.push(user.id)
+  const Cookie = signup.headers.get('set-cookie')!.split(';', 1)[0]
+  const getPdf = () => originalFetch(`${origin}/api/profile/pdf`, { headers: { Cookie } })
+
+  assert.equal((await getPdf()).status, 409)
+  assert.equal((await post(path, { text: 'short' }, { Cookie })).status, 400)
+
+  const imported = await post(path, { text }, { Cookie })
+  assert.equal(imported.status, 200)
+  const { draft } = await imported.json() as { draft: typeof baseResume }
+  assert.deepEqual(draft, baseResume)
+  assert.equal(await prisma.profile.findUnique({ where: { userId: user.id } }), null)
+
+  const saved = await originalFetch(`${origin}/api/profile`, {
+    method: 'PUT',
+    headers: { Cookie, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ baseResumeJson: draft }),
+  })
+  assert.equal(saved.status, 200)
+  const pdf = await getPdf()
+  assert.equal(pdf.status, 200)
+  assert.equal(pdf.headers.get('content-type'), 'application/pdf')
+  assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0, 5).toString(), '%PDF-')
 })
 
 test('payment callbacks wait for provider confirmation and extend a subscription only once', async () => {

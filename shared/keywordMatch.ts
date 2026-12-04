@@ -1,9 +1,9 @@
-import type { TailoredResume } from '../../../shared/resume'
+import type { TailoredResume } from './resume'
 
 /**
  * Deterministic ATS-style keyword matching. We extract content words and
  * two-word phrases from the job description, then measure how many of them
- * appear in the tailored resume. This never trusts the model's self-report —
+ * appear in the CV. This never trusts the model's self-report —
  * the score shown to the user is computed here.
  */
 
@@ -42,6 +42,7 @@ const STOPWORDS = new Set([
 /** Per-class caps so bigrams (harder to match) don't dominate the score. */
 const MAX_UNIGRAMS = 25
 const MAX_BIGRAMS = 25
+const SHORT_SKILLS = new Set(['ai', 'bi', 'c', 'go', 'hr', 'ml', 'qa', 'r', 'ui', 'ux'])
 
 /** Lowercases, drops apostrophes, and turns hyphens into spaces ("cross-functional" → "cross functional"). */
 function normalize(text: string): string {
@@ -50,7 +51,7 @@ function normalize(text: string): string {
 
 /** Splits on punctuation runs — clause boundaries that bigrams must never cross. */
 function clausesOf(text: string): string[] {
-  return normalize(text).split(/[^a-z0-9+#.\s]+/)
+  return normalize(text).split(/[^\p{L}\p{N}+#. \t]+|\.+(?=\s|$)/u)
 }
 
 /** Words of one clause: whitespace-split, edge dots stripped (node.js / .net / c++ survive). */
@@ -62,7 +63,7 @@ function wordsOf(clause: string): string[] {
 }
 
 function isContentWord(word: string): boolean {
-  return word.length >= 3 && !STOPWORDS.has(word) && !/^\d+$/.test(word)
+  return SHORT_SKILLS.has(word) || (word.length >= 3 && !STOPWORDS.has(word) && !/^\d+$/.test(word))
 }
 
 /**
@@ -80,11 +81,6 @@ function stem(word: string): string {
   }
   return w
 
-}
-
-/** Stemmed, space-padded haystack for substring matching. */
-function toHaystack(text: string): string {
-  return ` ${wordsOf(normalize(text)).map(stem).join(' ')} `
 }
 
 function toNeedle(keyword: string): string {
@@ -119,7 +115,7 @@ export function extractKeywords(jobDescriptionText: string): string[] {
   ].map(([kw]) => kw)
 }
 
-/** Flattens a tailored resume into normalized searchable text. */
+/** Flattens a CV into normalized searchable text. */
 export function resumeToText(resume: TailoredResume): string {
   const parts: string[] = [
     resume.summary,
@@ -141,10 +137,10 @@ export type KeywordCoverage = {
 }
 
 export function measureCoverage(resumeText: string, jdKeywords: string[]): KeywordCoverage {
-  const haystack = toHaystack(resumeText)
+  const clauses = clausesOf(resumeText).map((clause) => ` ${wordsOf(clause).map(stem).join(' ')} `)
   const missing = jdKeywords.filter((kw) => {
     const needle = toNeedle(kw)
-    return needle === '  ' || !haystack.includes(needle)
+    return needle === '  ' || !clauses.some((clause) => clause.includes(needle))
   })
   const total = jdKeywords.length
   const score = total === 0 ? 100 : Math.round((100 * (total - missing.length)) / total)

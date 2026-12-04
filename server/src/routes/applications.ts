@@ -2,11 +2,13 @@ import { Router } from 'express'
 import type { Request, Response } from 'express'
 import type { ApplicationModel } from '../../generated/prisma/models'
 import type { TailoredResume } from '../../../shared/resume'
+import { extractKeywords, measureCoverage, resumeToText } from '../../../shared/keywordMatch'
 import { prisma } from '../lib/prisma'
 import { getAccess } from '../lib/access'
 import { requireAuth } from '../middleware/auth'
 import { parseBaseResume, parseTailoredResume } from '../lib/validateResume'
-import { tailorResume } from '../services/tailorResume'
+import { TailorError, tailorResume } from '../services/tailorResume'
+import { OpenAIError } from '../services/openai'
 import { renderResumePdfStream } from '../services/resumePdf'
 import { renderCoverLetterPdfStream } from '../services/coverLetterPdf'
 
@@ -159,7 +161,7 @@ applicationsRouter.post('/:id/tailor', async (req, res) => {
   } catch (err) {
     console.error('Tailoring failed', { error: err instanceof Error ? err.name : 'UnknownError' })
     res.status(502).json({
-      error: err instanceof Error && err.name === 'TailorError' ? err.message : 'AI tailoring failed — please try again',
+      error: err instanceof TailorError || err instanceof OpenAIError ? err.message : 'AI tailoring failed — please try again',
     })
   }
 })
@@ -278,7 +280,11 @@ applicationsRouter.patch('/:id', async (req, res) => {
     return
   }
 
-  const data: { tailoredResumeJson?: TailoredResume; coverLetterText?: string } = {}
+  const data: {
+    tailoredResumeJson?: TailoredResume
+    tailoredMatchScore?: number
+    coverLetterText?: string
+  } = {}
 
   if (coverLetterText !== undefined) {
     if (typeof coverLetterText !== 'string' || coverLetterText.trim().length === 0) {
@@ -294,7 +300,10 @@ applicationsRouter.patch('/:id', async (req, res) => {
       res.status(400).json({ error: parsed })
       return
     }
-    data.tailoredResumeJson = parsed
+    const keywords = extractKeywords(application.jobDescriptionText)
+    const coverage = measureCoverage(resumeToText(parsed), keywords)
+    data.tailoredResumeJson = { ...parsed, missingKeywords: coverage.missing.slice(0, 15) }
+    data.tailoredMatchScore = coverage.score
   }
 
   const updated = await prisma.application.update({ where: { id: application.id }, data })

@@ -117,19 +117,18 @@ export default function ApplicationDetail() {
                         {Math.round(application.matchScore)}%
                       </p>
                       <p className="text-xs text-muted">
-                        {application.tailoredMatchScore !== null ? 'original match' : 'match score'}
+                        {application.tailoredMatchScore !== null ? 'Base CV fit estimate' : 'Match score'}
                       </p>
                     </div>
                     {application.tailoredMatchScore !== null && (
                       <>
-                        <span className="text-xl text-muted">→</span>
                         <div className="text-center">
                           <p
                             className={`text-4xl font-bold ${scoreColor(application.tailoredMatchScore)}`}
                           >
                             {Math.round(application.tailoredMatchScore)}%
                           </p>
-                          <p className="text-xs text-muted">tailored keyword match</p>
+                          <p className="text-xs text-muted">Tailored keyword coverage</p>
                         </div>
                       </>
                     )}
@@ -138,7 +137,7 @@ export default function ApplicationDetail() {
                     application.tailoredResumeJson.missingKeywords.length > 0 && (
                       <div>
                         <p className="text-xs font-semibold uppercase tracking-wide text-muted">
-                          Missing keywords from your base resume
+                          {application.tailoredMatchScore !== null ? 'Keywords missing from the tailored CV' : 'Keywords to review'}
                         </p>
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {application.tailoredResumeJson.missingKeywords.map((keyword) => (

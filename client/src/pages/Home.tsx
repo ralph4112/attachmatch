@@ -4,12 +4,12 @@ import { useAuth } from '../auth/AuthContext'
 
 const steps = [
   {
-    title: 'Build your base CV',
-    description: 'Add your education, projects, experience and skills once. Reuse them for every application.',
+    title: 'Build or import your CV',
+    description: 'Start with a PDF, Word document or blank CV and review the live preview as you edit.',
   },
   {
     title: 'Paste the job posting',
-    description: 'Add the role and its requirements. AttachMatch compares the posting with your CV and drafts a version for that role.',
+    description: 'Check your CV against the posting, then tailor it to the role using the experience you already have.',
   },
   {
     title: 'Review and download',

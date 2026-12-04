@@ -10,23 +10,27 @@ interface ProfileResponse {
 
 export default function Profile() {
   const [initial, setInitial] = useState<BaseResume | null>(null)
+  const [hasSavedProfile, setHasSavedProfile] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     api<ProfileResponse>('/api/profile')
-      .then((data) => setInitial(data.profile?.baseResumeJson ?? emptyBaseResume()))
+      .then(({ profile }) => {
+        setInitial(profile?.baseResumeJson ?? emptyBaseResume())
+        setHasSavedProfile(Boolean(profile))
+      })
       .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load profile'))
       .finally(() => setLoading(false))
   }, [])
 
   return (
     <main id="main-content" tabIndex={-1} className="min-h-[calc(100svh-4.75rem)] bg-canvas px-4 pb-16 pt-10 text-ink sm:px-6 sm:pt-14">
-      <div className="mx-auto max-w-3xl space-y-6">
+      <div className="mx-auto max-w-6xl space-y-7">
         <header>
           <h1 className="text-3xl font-bold tracking-tight">Your base CV</h1>
           <p className="mt-1 text-sm text-muted">
-            Add your education, projects and skills once. AttachMatch uses them to draft a CV for each role.
+            Build a CV you can reuse, check it against a posting, and tailor it when you’re ready.
           </p>
         </header>
 
@@ -42,7 +46,7 @@ export default function Profile() {
           </p>
         )}
 
-        {!loading && !error && initial && <ProfileForm initial={initial} />}
+        {!loading && !error && initial && <ProfileForm initial={initial} hasSavedProfile={hasSavedProfile} />}
       </div>
     </main>
   )

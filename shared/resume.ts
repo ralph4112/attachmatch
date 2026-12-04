@@ -1,3 +1,5 @@
+export const CV_IMPORT_MAX_LENGTH = 20_000
+
 // Shared resume shapes used by both the server (validation, Prisma JSON
 // columns) and the client (profile form, tailored resume preview).
 // Declared as `type` (not `interface`) so they stay assignable to Prisma's

@@ -4,6 +4,18 @@ Tailor your resume to any Kenyan attachment/internship posting with AI — gated
 
 A student builds a base resume profile once, pastes a job description, and gets an AI-tailored resume (ATS-optimized toward ≥85% keyword coverage of the job description, with original vs tailored match scores, missing keywords and a cover letter) they can edit and download as PDFs. The first tailor is a free trial; after that it's a KES 2,600/month subscription via M-Pesa STK Push.
 
+## CV workspace
+
+Open **Base CV** to build a CV or import a text-based PDF, DOCX, or TXT file up
+to 5 MB. Files are read in the browser. Choosing **Create editable draft**
+sends the visible text to OpenAI for extraction, then you review the draft
+before saving it to your profile. Scanned PDFs need a text version.
+
+The live preview updates as you edit. **ATS feedback** shows a CV checklist
+and estimated keyword coverage for a pasted job description. Use that posting
+to create an application and generate a role-specific CV and cover letter.
+Saved CVs and tailored documents can be downloaded as PDFs.
+
 ## Tech Stack
 
 | Layer    | Tech                                                        |

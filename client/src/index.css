@@ -201,3 +201,62 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-spin { animation: none; }
 }
+
+@layer components {
+  .cv-workbench { display: grid; gap: 1.5rem; align-items: start; }
+  .cv-editor-heading, .cv-review-bar, .cv-review-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+  .cv-mobile-jump { color: var(--color-accent); text-decoration: underline; text-underline-offset: 3px; font-size: 0.875rem; font-weight: 650; }
+  .cv-import { border: 1px solid #d7c7ef; background: #f1eafb; border-radius: 1rem; }
+  .cv-import summary { cursor: pointer; padding: 1rem 1.25rem; color: var(--color-accent); }
+  .cv-import summary > span { display: inline-flex; flex-direction: column; vertical-align: middle; gap: 0.15rem; margin-left: 0.25rem; }
+  .cv-import summary span span { color: var(--color-body); font-size: 0.875rem; }
+  .cv-import-body { padding: 0 1.25rem 1.25rem; display: grid; justify-items: start; gap: 0.75rem; }
+  .cv-import-body > label { width: 100%; }
+  .cv-file { display: grid; gap: 0.3rem; padding: 0.8rem; border: 1px dashed var(--color-line-strong); border-radius: 0.7rem; background: var(--color-panel); }
+  .cv-file input { width: 100%; min-width: 0; font-size: 0.875rem; }
+  .cv-file input::file-selector-button { border: 1px solid var(--color-line-strong); border-radius: 0.4rem; padding: 0.3rem 0.55rem; margin-right: 0.55rem; background: var(--color-canvas); cursor: pointer; }
+  .cv-import-result { width: 100%; display: flex; align-items: center; flex-wrap: wrap; gap: 0.75rem; padding: 0.85rem; border-radius: 0.75rem; background: var(--color-panel); }
+  .cv-import-result > div { flex: 1 1 15rem; }
+  .cv-review { min-width: 0; border: 1px solid var(--color-line); border-radius: 1.15rem; background: #eee9f7; }
+  .cv-review-bar { padding: 0.85rem; }
+  .cv-review-switch { display: flex; gap: 0.25rem; background: #e5ddf2; border-radius: 0.7rem; padding: 0.2rem; }
+  .cv-review-switch button { padding: 0.5rem 0.65rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 700; color: var(--color-body); }
+  .cv-review-switch button[aria-pressed="true"] { background: var(--color-panel); color: var(--color-accent); box-shadow: 0 1px 3px #31205c26; }
+  .cv-review-content { min-width: 0; padding: 0 0.85rem 0.85rem; }
+  .cv-review-footer { border-top: 1px solid #dfd5ef; padding: 0.85rem; }
+  .cv-sheet { min-height: 23rem; background: white; border: 1px solid var(--color-line); border-radius: 0.6rem; padding: clamp(1.15rem, 3.3vw, 1.8rem); font-size: 0.875rem; overflow-wrap: anywhere; }
+  .cv-sheet header { border-bottom: 2px solid var(--color-ink); padding-bottom: 0.7rem; }
+  .cv-sheet h2 { font-size: 1.55rem; font-weight: 750; letter-spacing: -0.045em; }
+  .cv-sheet header p, .cv-sheet-meta, .cv-sheet-empty { color: var(--color-muted); font-size: 0.8125rem; }
+  .cv-sheet-empty { margin-top: 1.25rem; }
+  .cv-sheet-section { margin-top: 1rem; }
+  .cv-sheet-section h3 { text-transform: uppercase; letter-spacing: 0.09em; font-size: 0.75rem; font-weight: 800; color: var(--color-accent); padding-bottom: 0.3rem; border-bottom: 1px solid var(--color-line); margin-bottom: 0.45rem; }
+  .cv-sheet-entry + .cv-sheet-entry { margin-top: 0.65rem; }
+  .cv-sheet-entry ul { list-style: disc; padding-left: 1.1rem; }
+  .cv-feedback { padding: 1rem; border-radius: 0.65rem; background: var(--color-panel); display: grid; gap: 1rem; }
+  .cv-progress { margin-top: 0.45rem; height: 0.5rem; width: 100%; border-radius: 1rem; accent-color: var(--color-accent); }
+  .cv-check { display: flex; align-items: start; gap: 0.65rem; }
+  .cv-check-passed, .cv-check-pending { display: grid; width: 1.5rem; height: 1.5rem; flex: 0 0 auto; place-items: center; border-radius: 50%; font-weight: 750; }
+  .cv-check-passed { background: #e7f7ed; color: #1b633e; }
+  .cv-check-pending { background: #f2edf8; color: var(--color-muted); }
+  .cv-keywords { border-top: 1px solid var(--color-line); padding-top: 1rem; display: grid; justify-items: start; gap: 0.65rem; }
+  .cv-keywords label { width: 100%; }
+  .cv-match-result { display: grid; gap: 0.35rem; }
+  .cv-match-result strong { color: var(--color-accent); font-size: 1.5rem; }
+  .cv-keyword-list { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+  .cv-keyword-list li { background: #f1ebfa; color: var(--color-body); border-radius: 0.45rem; padding: 0.25rem 0.5rem; font-size: 0.8125rem; overflow-wrap: anywhere; }
+  .cv-workbench button:disabled { cursor: not-allowed; opacity: 0.58; }
+}
+
+@media (min-width: 57rem) {
+  .cv-workbench { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); }
+  .cv-review { position: sticky; top: 1rem; display: flex; flex-direction: column; max-height: calc(100svh - 2rem); }
+  .cv-review-content { overflow: auto; }
+  .cv-mobile-jump { display: none; }
+}

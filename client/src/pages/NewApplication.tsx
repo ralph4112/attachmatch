@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import type { ApplicationDetail } from '../../../shared/application'
 import { api } from '../lib/api'
 import { inputCls, labelCls } from '../components/profile/styles'
@@ -8,7 +8,10 @@ import { inputCls, labelCls } from '../components/profile/styles'
 export default function NewApplication() {
   const [companyName, setCompanyName] = useState('')
   const [roleTitle, setRoleTitle] = useState('')
-  const [jobDescriptionText, setJobDescriptionText] = useState('')
+  const { state } = useLocation()
+  const [jobDescriptionText, setJobDescriptionText] = useState(
+    typeof state?.jobDescription === 'string' ? state.jobDescription : '',
+  )
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const navigate = useNavigate()
